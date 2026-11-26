@@ -1,0 +1,9 @@
+node_modules/
+dist/
+static/panel/node_modules/
+static/panel/dist/
+.env
+.env.*
+*.log
+.DS_Store
+coverage/

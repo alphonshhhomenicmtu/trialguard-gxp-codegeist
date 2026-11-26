@@ -1,0 +1,28 @@
+{
+  "name": "trialguard-gxp",
+  "version": "1.0.0",
+  "description": "TrialGuard GxP — Atlassian Forge + Rovo Agent + MCP + Teamwork Graph regulatory CAPA and 21 CFR Part 11 electronic-signature compliance studio for Biotech, Clinical Trial, and Medical Device teams.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/resolvers/index.js",
+  "scripts": {
+    "build:backend": "tsc -p tsconfig.json",
+    "build:ui": "npm --prefix static/panel run build",
+    "build": "npm run build:backend && npm run build:ui",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint:tsc": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@forge/api": "^4.1.0",
+    "@forge/resolver": "^1.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "js-yaml": "^4.1.0",
+    "@types/js-yaml": "^4.0.9",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}
