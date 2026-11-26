@@ -4,13 +4,13 @@ import yaml from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 interface ForgeManifest {
-  app: { id: string; runtime: { name: string } };
+  app: { id: string; description?: string; runtime: { name: string } };
   modules: {
     'jira:issuePanel': Array<{ key: string; resource: string }>;
     'confluence:contentBylineItem': Array<{ key: string; resource: string }>;
     'rovo:agent': Array<{ key: string; name: string; actions: string[] }>;
-    'rovo:action': Array<{ key: string; function: string }>;
-    'rovo:mcp': Array<{ key: string; function: string; tools: string[] }>;
+    action: Array<{ key: string; name: string; function: string; actionVerb: string }>;
+    'rovo:mcp': Array<{ key: string; name: string; tools: string[] }>;
     function: Array<{ key: string; handler: string }>;
   };
   resources: Array<{ key: string; path: string }>;
@@ -36,7 +36,8 @@ describe('Forge manifest.yml integrity', () => {
 
   it('registers Rovo QA Officer agent with all 4 deterministic actions', () => {
     const agent = manifest.modules['rovo:agent'][0];
-    expect(agent.name).toBe('TrialGuard Regulatory QA Officer');
+    expect(agent.name).toBe('TrialGuard QA Officer');
+    expect(agent.name.length).toBeLessThanOrEqual(30);
     expect(agent.actions).toEqual([
       'classifyDeviationSeverity',
       'verifyAuditHashChain',
@@ -44,23 +45,32 @@ describe('Forge manifest.yml integrity', () => {
       'auditSopExpirationRisk'
     ]);
 
-    const actionKeys = manifest.modules['rovo:action'].map((a) => a.key);
-    expect(actionKeys).toEqual(agent.actions);
+    const actionKeys = new Set(manifest.modules.action.map((a) => a.key));
+    for (const ref of agent.actions) {
+      expect(actionKeys.has(ref)).toBe(true);
+    }
   });
 
-  it('registers Rovo MCP server with 4 typed GxP tools and matching function handlers', () => {
+  it('registers Rovo MCP server with 4 typed GxP action tools and matching function handlers', () => {
     const mcp = manifest.modules['rovo:mcp'][0];
+    expect(mcp.name.length).toBeLessThanOrEqual(30);
     expect(mcp.tools).toEqual([
-      'evaluate_fmea_risk',
-      'verify_part11_chain',
-      'scan_sop_compliance',
-      'export_inspection_dossier'
+      'evaluate-fmea-risk',
+      'verify-cfr-chain',
+      'scan-sop-compliance',
+      'export-inspection-dossier'
     ]);
 
+    const actionKeys = new Set(manifest.modules.action.map((a) => a.key));
     const functionKeys = new Set(manifest.modules.function.map((f) => f.key));
-    expect(functionKeys.has(mcp.function)).toBe(true);
-    for (const action of manifest.modules['rovo:action']) {
+    for (const toolKey of mcp.tools) {
+      expect(actionKeys.has(toolKey)).toBe(true);
+    }
+    for (const action of manifest.modules.action) {
       expect(functionKeys.has(action.function)).toBe(true);
+    }
+    for (const fn of manifest.modules.function) {
+      expect(fn.key.length).toBeLessThanOrEqual(23);
     }
   });
 

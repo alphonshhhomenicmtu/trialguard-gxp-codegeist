@@ -14,6 +14,116 @@ import type {
   SopComplianceScanResult
 } from '../types/gxp.js';
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_PAYLOAD_BYTES = 65_536;
+const MAX_STRING_LENGTH = 16_384;
+const MAX_IDENTIFIER_LENGTH = 128;
+const MAX_OBJECT_KEYS = 50;
+const MAX_NESTING_DEPTH = 8;
+
+function inspectValueSafety(value: unknown, depth: number, label: string): void {
+  if (depth > MAX_NESTING_DEPTH) {
+    throw new RangeError(`${label} exceeds maximum nesting depth (${MAX_NESTING_DEPTH}).`);
+  }
+  if (typeof value === 'string') {
+    if (value.length > MAX_STRING_LENGTH) {
+      throw new RangeError(`${label} exceeds maximum string length (${MAX_STRING_LENGTH} characters).`);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    if (value.length > MAX_OBJECT_KEYS) {
+      throw new RangeError(`${label} exceeds maximum array length (${MAX_OBJECT_KEYS}).`);
+    }
+    for (let i = 0; i < value.length; i++) {
+      inspectValueSafety(value[i], depth + 1, `${label}[${i}]`);
+    }
+    return;
+  }
+  if (value !== null && typeof value === 'object') {
+    const ownKeys = Object.getOwnPropertyNames(value);
+    if (ownKeys.length > MAX_OBJECT_KEYS) {
+      throw new RangeError(`${label} exceeds maximum key count (${MAX_OBJECT_KEYS}).`);
+    }
+    for (const key of ownKeys) {
+      if (FORBIDDEN_KEYS.has(key)) {
+        throw new Error(`Forbidden property key '${key}' detected in ${label}.`);
+      }
+      inspectValueSafety((value as Record<string, unknown>)[key], depth + 1, `${label}.${key}`);
+    }
+  }
+}
+
+export function assertSafePlainObject(
+  value: unknown,
+  label = 'parameters'
+): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError(`${label} must be a plain JSON object.`);
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== null && proto !== Object.prototype) {
+    throw new TypeError(`${label} must be a plain JSON object.`);
+  }
+  inspectValueSafety(value, 0, label);
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(value);
+  } catch {
+    throw new TypeError(`${label} must be JSON-serializable.`);
+  }
+  if (serialized.length > MAX_PAYLOAD_BYTES) {
+    throw new RangeError(`${label} exceeds maximum serialized payload size (${MAX_PAYLOAD_BYTES} bytes).`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function assertNonEmptyIdentifier(value: unknown, fieldName: string): string {
+  if (typeof value !== 'string') {
+    throw new TypeError(`${fieldName} must be a non-empty string.`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_IDENTIFIER_LENGTH) {
+    throw new RangeError(
+      `${fieldName} must be between 1 and ${MAX_IDENTIFIER_LENGTH} characters.`
+    );
+  }
+  return trimmed;
+}
+
+function assertOptionalRating(value: unknown, fieldName: string): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    throw new TypeError(`${fieldName} must be an integer between 1 and 10.`);
+  }
+  if (value < 1 || value > 10) {
+    throw new RangeError(`${fieldName} must be between 1 and 10.`);
+  }
+  return value;
+}
+
+function assertOptionalWithinDays(value: unknown): number {
+  if (value === undefined) return 30;
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    throw new TypeError('withinDays must be an integer between 1 and 365.');
+  }
+  if (value < 1 || value > 365) {
+    throw new RangeError('withinDays must be between 1 and 365.');
+  }
+  return value;
+}
+
+function assertOptionalIsoDate(value: unknown, fallback: string): string {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > 64) {
+    throw new TypeError('referenceDateUtc must be a valid ISO-8601 UTC timestamp string.');
+  }
+  if (Number.isNaN(Date.parse(value))) {
+    throw new RangeError(`Invalid ISO-8601 date '${value}'.`);
+  }
+  return value.trim();
+}
+
 function adfHeading(level: number, text: string): AdfNode {
   return {
     type: 'heading',
@@ -51,36 +161,42 @@ export function handleClassifyDeviationSeverity(
   },
   dataset: RegulatoryDatasetSnapshot = getClinicalTrialDemoDataset()
 ): FmeaAssessment {
+  const safe = assertSafePlainObject(params, 'classifyDeviationSeverity params');
+  const deviationId = assertNonEmptyIdentifier(safe.deviationId, 'deviationId');
+  const severityOverride = assertOptionalRating(safe.severity, 'severity');
+  const occurrenceOverride = assertOptionalRating(safe.occurrence, 'occurrence');
+  const detectionOverride = assertOptionalRating(safe.detection, 'detection');
+
   const deviation = dataset.deviations.find(
     (d) =>
-      d.deviationId.toLowerCase() === params.deviationId.toLowerCase() ||
-      d.jiraIssueKey.toLowerCase() === params.deviationId.toLowerCase()
+      d.deviationId.toLowerCase() === deviationId.toLowerCase() ||
+      d.jiraIssueKey.toLowerCase() === deviationId.toLowerCase()
   );
 
   if (!deviation) {
     if (
-      params.severity !== undefined &&
-      params.occurrence !== undefined &&
-      params.detection !== undefined
+      severityOverride !== undefined &&
+      occurrenceOverride !== undefined &&
+      detectionOverride !== undefined
     ) {
       return assessFmeaRisk({
-        deviationId: params.deviationId,
-        title: `Ad-hoc Deviation ${params.deviationId}`,
-        severity: params.severity,
-        occurrence: params.occurrence,
-        detection: params.detection
+        deviationId,
+        title: `Ad-hoc Deviation ${deviationId}`,
+        severity: severityOverride,
+        occurrence: occurrenceOverride,
+        detection: detectionOverride
       });
     }
-    throw new Error(`Deviation '${params.deviationId}' not found in TrialGuard registry.`);
+    throw new Error(`Deviation '${deviationId}' not found in TrialGuard registry.`);
   }
 
   return assessFmeaRisk(
     {
       deviationId: deviation.deviationId,
       title: deviation.title,
-      severity: params.severity ?? deviation.severity,
-      occurrence: params.occurrence ?? deviation.occurrence,
-      detection: params.detection ?? deviation.detection,
+      severity: severityOverride ?? deviation.severity,
+      occurrence: occurrenceOverride ?? deviation.occurrence,
+      detection: detectionOverride ?? deviation.detection,
       patientSafetyImpact: deviation.patientSafetyImpact,
       batchQuarantineRequired: deviation.batchQuarantineRequired
     },
@@ -96,17 +212,20 @@ export function handleVerifyAuditHashChain(
   dataset: RegulatoryDatasetSnapshot = getClinicalTrialDemoDataset(),
   checkedAtUtc = DEMO_REFERENCE_DATE_UTC
 ): HashChainVerificationResult {
+  const safe = assertSafePlainObject(params, 'verifyAuditHashChain params');
+  const recordId = assertNonEmptyIdentifier(safe.recordId, 'recordId');
+
   const capa = dataset.capas.find(
     (c) =>
-      c.capaId.toLowerCase() === params.recordId.toLowerCase() ||
-      c.jiraIssueKey.toLowerCase() === params.recordId.toLowerCase()
+      c.capaId.toLowerCase() === recordId.toLowerCase() ||
+      c.jiraIssueKey.toLowerCase() === recordId.toLowerCase()
   );
 
   if (!capa) {
     const dev = dataset.deviations.find(
       (d) =>
-        d.deviationId.toLowerCase() === params.recordId.toLowerCase() ||
-        d.jiraIssueKey.toLowerCase() === params.recordId.toLowerCase()
+        d.deviationId.toLowerCase() === recordId.toLowerCase() ||
+        d.jiraIssueKey.toLowerCase() === recordId.toLowerCase()
     );
     if (dev) {
       const linkedCapa = dataset.capas.find((c) => c.capaId === dev.linkedCapaId);
@@ -114,7 +233,7 @@ export function handleVerifyAuditHashChain(
         return verifyHashChain(linkedCapa.capaId, linkedCapa.signatures, checkedAtUtc);
       }
     }
-    throw new Error(`CAPA or deviation record '${params.recordId}' not found.`);
+    throw new Error(`CAPA or deviation record '${recordId}' not found.`);
   }
 
   return verifyHashChain(capa.capaId, capa.signatures, checkedAtUtc);
@@ -127,8 +246,9 @@ export function handleAuditSopExpirationRisk(
   params: { withinDays?: number; referenceDateUtc?: string } = {},
   dataset: RegulatoryDatasetSnapshot = getClinicalTrialDemoDataset()
 ): SopComplianceScanResult {
-  const withinDays = params.withinDays ?? 30;
-  const refDate = params.referenceDateUtc ?? DEMO_REFERENCE_DATE_UTC;
+  const safe = assertSafePlainObject(params, 'auditSopExpirationRisk params');
+  const withinDays = assertOptionalWithinDays(safe.withinDays);
+  const refDate = assertOptionalIsoDate(safe.referenceDateUtc, DEMO_REFERENCE_DATE_UTC);
   return scanSopCompliance(dataset.sops, refDate, withinDays);
 }
 
@@ -140,17 +260,20 @@ export function handleGenerate21CFRPart11Report(
   params: { protocolId: string; referenceDateUtc?: string },
   dataset: RegulatoryDatasetSnapshot = getClinicalTrialDemoDataset()
 ): InspectionDossier {
-  const refDate = params.referenceDateUtc ?? DEMO_REFERENCE_DATE_UTC;
+  const safe = assertSafePlainObject(params, 'generate21CFRPart11Report params');
+  const protocolId = assertNonEmptyIdentifier(safe.protocolId, 'protocolId');
+  const refDate = assertOptionalIsoDate(safe.referenceDateUtc, DEMO_REFERENCE_DATE_UTC);
+
   const protocolSops = dataset.sops.filter((s) =>
-    s.linkedProtocolIds.includes(params.protocolId)
+    s.linkedProtocolIds.includes(protocolId)
   );
   const protocolDeviations = dataset.deviations.filter(
-    (d) => d.protocolId === params.protocolId
+    (d) => d.protocolId === protocolId
   );
-  const protocolCapas = dataset.capas.filter((c) => c.protocolId === params.protocolId);
+  const protocolCapas = dataset.capas.filter((c) => c.protocolId === protocolId);
 
   if (protocolSops.length === 0 && protocolDeviations.length === 0 && protocolCapas.length === 0) {
-    throw new Error(`No regulatory records found for protocol '${params.protocolId}'.`);
+    throw new Error(`No regulatory records found for protocol '${protocolId}'.`);
   }
 
   const fmeaAssessments = protocolDeviations.map((dev) =>
@@ -182,7 +305,7 @@ export function handleGenerate21CFRPart11Report(
     allChainsValid && noExpiredOrTrainingGap ? 'INSPECTION_READY' : 'ACTION_REQUIRED';
 
   const markdownLines: string[] = [
-    `# FDA / EMA Inspection Readiness Dossier — ${params.protocolId}`,
+    `# FDA / EMA Inspection Readiness Dossier — ${protocolId}`,
     '',
     `- **Generated (UTC)**: ${refDate}`,
     `- **Overall Readiness**: ${overallReadiness}`,
@@ -211,7 +334,7 @@ export function handleGenerate21CFRPart11Report(
     version: 1,
     type: 'doc',
     content: [
-      adfHeading(1, `FDA / EMA Inspection Readiness Dossier — ${params.protocolId}`),
+      adfHeading(1, `FDA / EMA Inspection Readiness Dossier — ${protocolId}`),
       adfParagraph(
         `Generated: ${refDate} | Overall Readiness: ${overallReadiness} | Scope: FDA 21 CFR Part 11, ISO 13485, ICH Q9`
       ),
@@ -240,7 +363,7 @@ export function handleGenerate21CFRPart11Report(
   };
 
   return {
-    protocolId: params.protocolId,
+    protocolId,
     generatedAtUtc: refDate,
     overallReadiness,
     fmeaAssessments,

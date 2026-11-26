@@ -1,11 +1,14 @@
 import { assessFmeaRisk } from '../compliance/capaEngine.js';
 import {
+  assertSafePlainObject,
   handleAuditSopExpirationRisk,
   handleGenerate21CFRPart11Report,
   handleVerifyAuditHashChain
 } from '../rovo/regulatoryActions.js';
 import { getClinicalTrialDemoDataset } from '../data/clinicalTrialDataset.js';
 import type { RegulatoryDatasetSnapshot } from '../graph/regulatoryGraph.js';
+
+export const MCP_PROTOCOL_VERSION = '2025-03-26';
 
 export interface McpToolSchema {
   name:
@@ -19,6 +22,24 @@ export interface McpToolSchema {
     properties: Record<string, { type: string; description: string; minimum?: number; maximum?: number }>;
     required: string[];
     additionalProperties: boolean;
+  };
+}
+
+export interface McpJsonRpcRequest {
+  jsonrpc: '2.0';
+  id: string | number | null;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+export interface McpJsonRpcResponse {
+  jsonrpc: '2.0';
+  id: string | number | null;
+  result?: unknown;
+  error?: {
+    code: number;
+    message: string;
+    data?: unknown;
   };
 }
 
@@ -90,8 +111,10 @@ export const GXP_MCP_TOOLS: McpToolSchema[] = [
 
 function validateMcpArguments(
   schema: McpToolSchema,
-  args: Record<string, unknown>
-): void {
+  rawArgs: unknown
+): Record<string, unknown> {
+  const args = assertSafePlainObject(rawArgs, `arguments for '${schema.name}'`);
+
   for (const req of schema.inputSchema.required) {
     if (args[req] === undefined || args[req] === null || args[req] === '') {
       throw new Error(`Missing required MCP parameter '${req}' for tool '${schema.name}'.`);
@@ -105,8 +128,13 @@ function validateMcpArguments(
     }
     if (!prop || value === undefined) continue;
 
-    if (prop.type === 'string' && typeof value !== 'string') {
-      throw new TypeError(`Parameter '${key}' must be a string.`);
+    if (prop.type === 'string') {
+      if (typeof value !== 'string') {
+        throw new TypeError(`Parameter '${key}' must be a string.`);
+      }
+      if (value.trim().length === 0) {
+        throw new Error(`Parameter '${key}' must not be blank.`);
+      }
     }
     if (prop.type === 'boolean' && typeof value !== 'boolean') {
       throw new TypeError(`Parameter '${key}' must be a boolean.`);
@@ -123,6 +151,8 @@ function validateMcpArguments(
       }
     }
   }
+
+  return args;
 }
 
 /**
@@ -130,28 +160,32 @@ function validateMcpArguments(
  */
 export function executeMcpTool(
   toolName: string,
-  rawArgs: Record<string, unknown> = {},
+  rawArgs: unknown = {},
   dataset: RegulatoryDatasetSnapshot = getClinicalTrialDemoDataset()
 ): { tool: string; content: unknown } {
+  if (typeof toolName !== 'string' || toolName.trim().length === 0 || toolName.length > 128) {
+    throw new TypeError('MCP toolName must be a non-empty string.');
+  }
+
   const schema = GXP_MCP_TOOLS.find((t) => t.name === toolName);
   if (!schema) {
     throw new Error(`Unknown TrialGuard MCP tool '${toolName}'.`);
   }
 
-  validateMcpArguments(schema, rawArgs);
+  const args = validateMcpArguments(schema, rawArgs);
 
   switch (schema.name) {
     case 'evaluate_fmea_risk':
       return {
         tool: schema.name,
         content: assessFmeaRisk({
-          deviationId: rawArgs.deviationId as string,
-          title: rawArgs.title as string,
-          severity: rawArgs.severity as number,
-          occurrence: rawArgs.occurrence as number,
-          detection: rawArgs.detection as number,
-          patientSafetyImpact: rawArgs.patientSafetyImpact as boolean | undefined,
-          batchQuarantineRequired: rawArgs.batchQuarantineRequired as boolean | undefined
+          deviationId: (args.deviationId as string).trim(),
+          title: (args.title as string).trim(),
+          severity: args.severity as number,
+          occurrence: args.occurrence as number,
+          detection: args.detection as number,
+          patientSafetyImpact: args.patientSafetyImpact as boolean | undefined,
+          batchQuarantineRequired: args.batchQuarantineRequired as boolean | undefined
         })
       };
 
@@ -159,7 +193,7 @@ export function executeMcpTool(
       return {
         tool: schema.name,
         content: handleVerifyAuditHashChain(
-          { recordId: rawArgs.recordId as string },
+          { recordId: args.recordId as string },
           dataset
         )
       };
@@ -168,7 +202,7 @@ export function executeMcpTool(
       return {
         tool: schema.name,
         content: handleAuditSopExpirationRisk(
-          { withinDays: (rawArgs.withinDays as number | undefined) ?? 30 },
+          { withinDays: (args.withinDays as number | undefined) ?? 30 },
           dataset
         )
       };
@@ -177,9 +211,228 @@ export function executeMcpTool(
       return {
         tool: schema.name,
         content: handleGenerate21CFRPart11Report(
-          { protocolId: rawArgs.protocolId as string },
+          { protocolId: args.protocolId as string },
           dataset
         )
       };
+  }
+}
+
+function extractValidRpcId(rawId: unknown): { valid: boolean; id: string | number | null } {
+  if (rawId === undefined || rawId === null) {
+    return { valid: true, id: null };
+  }
+  if (typeof rawId === 'string') {
+    return rawId.length <= 256 ? { valid: true, id: rawId } : { valid: false, id: null };
+  }
+  if (typeof rawId === 'number' && Number.isFinite(rawId)) {
+    return { valid: true, id: rawId };
+  }
+  return { valid: false, id: null };
+}
+
+/**
+ * Hardened JSON-RPC 2.0 MCP server dispatcher supporting initialize, ping,
+ * tools/list, and tools/call with zero unhandled exceptions.
+ */
+export function handleMcpJsonRpc(
+  request: McpJsonRpcRequest | unknown,
+  dataset: RegulatoryDatasetSnapshot = getClinicalTrialDemoDataset()
+): McpJsonRpcResponse {
+  let id: string | number | null = null;
+  try {
+    let envelope: Record<string, unknown>;
+    try {
+      envelope = assertSafePlainObject(request, 'JSON-RPC request');
+    } catch (err) {
+      return {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32600,
+          message: `Invalid Request: ${err instanceof Error ? err.message : 'Request must be a JSON object.'}`
+        }
+      };
+    }
+
+    const parsedId = extractValidRpcId(envelope.id);
+    if (!parsedId.valid) {
+      return {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32600,
+          message: 'Invalid Request: id must be a string, finite number, or null.'
+        }
+      };
+    }
+    id = parsedId.id;
+
+    if (envelope.jsonrpc !== '2.0') {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32600, message: 'Invalid Request: jsonrpc must be "2.0".' }
+      };
+    }
+
+    if (
+      typeof envelope.method !== 'string' ||
+      envelope.method.trim().length === 0 ||
+      envelope.method.length > 128
+    ) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32600, message: 'Invalid Request: method must be a non-empty string.' }
+      };
+    }
+
+    const method = envelope.method;
+
+    if (method === 'initialize') {
+      if (envelope.params !== undefined) {
+        try {
+          assertSafePlainObject(envelope.params, 'initialize params');
+        } catch (err) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: {
+              code: -32602,
+              message: `Invalid params: ${err instanceof Error ? err.message : 'params must be an object.'}`
+            }
+          };
+        }
+      }
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          capabilities: {
+            tools: { listChanged: false }
+          },
+          serverInfo: {
+            name: 'trialguard-mcp-server',
+            version: '1.0.0'
+          }
+        }
+      };
+    }
+
+    if (method === 'notifications/initialized') {
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: { acknowledged: true }
+      };
+    }
+
+    if (method === 'ping') {
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {}
+      };
+    }
+
+    if (method === 'tools/list') {
+      if (envelope.params !== undefined) {
+        try {
+          assertSafePlainObject(envelope.params, 'tools/list params');
+        } catch (err) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: {
+              code: -32602,
+              message: `Invalid params: ${err instanceof Error ? err.message : 'params must be an object.'}`
+            }
+          };
+        }
+      }
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: { tools: GXP_MCP_TOOLS }
+      };
+    }
+
+    if (method === 'tools/call') {
+      let params: Record<string, unknown>;
+      try {
+        params = assertSafePlainObject(envelope.params, 'tools/call params');
+      } catch (err) {
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: {
+            code: -32602,
+            message: `Invalid params: ${err instanceof Error ? err.message : 'params must be a plain object.'}`
+          }
+        };
+      }
+
+      const toolName = typeof params.name === 'string' ? params.name.trim() : '';
+      if (!toolName) {
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32602, message: 'Invalid params: tool name is required.' }
+        };
+      }
+
+      const schema = GXP_MCP_TOOLS.find((t) => t.name === toolName);
+      if (!schema) {
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: {
+            code: -32601,
+            message: `Unknown TrialGuard MCP tool '${toolName}'.`
+          }
+        };
+      }
+
+      const rawArgs = params.arguments === undefined ? {} : params.arguments;
+      try {
+        const output = executeMcpTool(toolName, rawArgs, dataset);
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            tool: output.tool,
+            content: [{ type: 'text', text: JSON.stringify(output.content) }],
+            structuredContent: output.content
+          }
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Invalid MCP tool parameters.';
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: {
+            code: -32602,
+            message: `Invalid params: ${message}`
+          }
+        };
+      }
+    }
+
+    return {
+      jsonrpc: '2.0',
+      id,
+      error: { code: -32601, message: `Method not found: ${method}` }
+    };
+  } catch (err) {
+    return {
+      jsonrpc: '2.0',
+      id,
+      error: {
+        code: -32603,
+        message: err instanceof Error ? err.message : 'Internal JSON-RPC error.'
+      }
+    };
   }
 }

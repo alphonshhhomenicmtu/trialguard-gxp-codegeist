@@ -6,7 +6,7 @@ import {
   getClinicalTrialDemoDataset
 } from '../data/clinicalTrialDataset.js';
 import { buildRegulatoryLineageGraph } from '../graph/regulatoryGraph.js';
-import { executeMcpTool, GXP_MCP_TOOLS } from '../mcp/gxpTools.js';
+import { executeMcpTool, GXP_MCP_TOOLS, handleMcpJsonRpc } from '../mcp/gxpTools.js';
 import {
   handleAuditSopExpirationRisk,
   handleClassifyDeviationSeverity,
@@ -121,34 +121,68 @@ resolver.define('executeMcpTool', ({ payload }: { payload: Record<string, unknow
 
 export const handler = resolver.getDefinitions();
 
-export async function rovoClassifyDeviation(payload: {
+// Rovo Agent Action Handlers (declared in manifest.yml)
+export async function rovoClassifyDeviation(payload?: {
   deviationId: string;
   severity?: number;
   occurrence?: number;
   detection?: number;
 }) {
-  return handleClassifyDeviationSeverity(payload);
+  return handleClassifyDeviationSeverity(payload ?? ({} as { deviationId: string }));
 }
 
-export async function rovoVerifyHashChain(payload: { recordId: string }) {
-  return handleVerifyAuditHashChain(payload);
+export async function rovoVerifyHashChain(payload?: { recordId: string }) {
+  return handleVerifyAuditHashChain(payload ?? ({} as { recordId: string }));
 }
 
-export async function rovoGenerateReport(payload: { protocolId: string }) {
-  return handleGenerate21CFRPart11Report(payload);
+export async function rovoGenerateReport(payload?: { protocolId: string }) {
+  return handleGenerate21CFRPart11Report(payload ?? ({} as { protocolId: string }));
 }
 
-export async function rovoAuditSopRisk(payload: { withinDays?: number }) {
-  return handleAuditSopExpirationRisk(payload);
+export async function rovoAuditSopRisk(payload?: { withinDays?: number }) {
+  return handleAuditSopExpirationRisk(payload ?? {});
 }
 
-export async function mcpHandler(payload: {
-  action?: 'list_tools' | 'call_tool';
-  toolName?: string;
-  arguments?: Record<string, unknown>;
-}) {
-  if (payload?.action === 'list_tools') {
+// Atlassian Forge MCP Tool Action Handlers (declared in manifest.yml)
+export async function mcpEvaluateFmeaRisk(payload?: Record<string, unknown>) {
+  return executeMcpTool('evaluate_fmea_risk', payload ?? {});
+}
+
+export async function mcpVerifyPart11Chain(payload?: Record<string, unknown>) {
+  return executeMcpTool('verify_part11_chain', payload ?? {});
+}
+
+export async function mcpScanSopCompliance(payload?: Record<string, unknown>) {
+  return executeMcpTool('scan_sop_compliance', payload ?? {});
+}
+
+export async function mcpExportInspectionDossier(payload?: Record<string, unknown>) {
+  return executeMcpTool('export_inspection_dossier', payload ?? {});
+}
+
+export async function mcpHandler(
+  payload?:
+    | {
+        jsonrpc?: string;
+        id?: string | number | null;
+        method?: string;
+        params?: Record<string, unknown>;
+        action?: 'list_tools' | 'call_tool';
+        toolName?: string;
+        arguments?: Record<string, unknown>;
+      }
+    | unknown
+) {
+  if (payload && typeof payload === 'object' && 'jsonrpc' in payload) {
+    return handleMcpJsonRpc(payload);
+  }
+  const legacy = (payload ?? {}) as {
+    action?: 'list_tools' | 'call_tool';
+    toolName?: string;
+    arguments?: Record<string, unknown>;
+  };
+  if (legacy.action === 'list_tools') {
     return { tools: GXP_MCP_TOOLS };
   }
-  return executeMcpTool(payload?.toolName ?? '', payload?.arguments ?? {});
+  return executeMcpTool(legacy.toolName ?? '', legacy.arguments ?? {});
 }
