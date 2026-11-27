@@ -8,7 +8,7 @@ Compliance math stays in a deterministic TypeScript engine. Rovo, the Forge MCP 
 
 - **Interactive Custom UI preview (GitHub Pages):** [https://alphonshhhomenicmtu.github.io/trialguard-gxp-codegeist/](https://alphonshhhomenicmtu.github.io/trialguard-gxp-codegeist/) (HTTP 200 on 2026-11-27)
 - **8-slide architecture deck (PDF):** [https://alphonshhhomenicmtu.github.io/trialguard-gxp-codegeist/trialguard-deck.pdf](https://alphonshhhomenicmtu.github.io/trialguard-gxp-codegeist/trialguard-deck.pdf) (HTTP 200 on 2026-11-27; local [`docs/trialguard-deck.pdf`](./docs/trialguard-deck.pdf), 998,563 bytes)
-- **Narrated demo, local Devpost upload:** [`docs/demo-narrated-1080p.mp4`](./docs/demo-narrated-1080p.mp4). H.264 + AAC stereo, 68.0 s, 5,797,022 bytes, probed 2026-11-27. The same filename on GitHub Pages returns HTTP 404. Upload this file on the Devpost form. Codegeist still needs a public video under 5 minutes. An earlier local cut, `docs/demo-1080p.mp4` (66.4 s, 5,622,207 bytes), is gitignored and is not the upload.
+- **Narrated demo:** [`docs/demo-narrated-1080p.mp4`](./docs/demo-narrated-1080p.mp4). H.264 + AAC stereo, 68.0 s, 5,797,022 bytes, probed 2026-11-27. Public YouTube: https://www.youtube.com/watch?v=EorGWLyyMWY. The same filename on GitHub Pages returns HTTP 404. An earlier local cut, `docs/demo-1080p.mp4` (66.4 s, 5,622,207 bytes), is gitignored and is not the upload.
 - **MCP and agent tool contract:** [`skill.md`](./skill.md)
 - **Atlassian Cloud deployment:** [`DEPLOY_CHECKLIST.md`](./DEPLOY_CHECKLIST.md)
 
