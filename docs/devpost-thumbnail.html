@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TrialGuard Devpost thumbnail</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 1200px; height: 800px; overflow: hidden; background: #07140f; }
+    body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #f8fafc; }
+    .stage { box-sizing: border-box; width: 1200px; height: 800px; padding: 36px 44px 32px; display: flex; flex-direction: column; }
+    .kicker { font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #6ee7b7; font-weight: 700; }
+    h1 { margin: 10px 0 0; font-size: 52px; line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
+    .sub { margin-top: 12px; font-size: 22px; color: #d1fae5; }
+    .pills { margin-top: 16px; display: flex; gap: 10px; }
+    .pill { background: #10261c; border: 1px solid #1f6b4a; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #ecfdf5; }
+    .kpis { margin-top: 26px; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 14px; }
+    .kpi { background: #0e1f18; border: 1px solid #1f6b4a; border-radius: 16px; padding: 16px 18px 14px; }
+    .kpi b { display: block; font-size: 36px; line-height: 1; letter-spacing: -0.03em; }
+    .kpi span { display: block; margin-top: 8px; font-size: 15px; color: #a7f3d0; }
+    .ok { color: #4ade80; }
+    .bad { color: #fb7185; }
+    .board { margin-top: 18px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+    .card { background: #0e1f18; border: 1px solid #1f6b4a; border-radius: 18px; padding: 16px 18px 14px; }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: #a7f3d0; font-weight: 650; }
+    .sig { display: flex; justify-content: space-between; align-items: center; background: #10261c; border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; font-size: 16px; }
+    .tag { background: #14532d; color: #bbf7d0; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
+    .dev { font-size: 16px; line-height: 1.45; margin: 0 0 8px; color: #ecfdf5; }
+    .foot { margin-top: 14px; font-size: 15px; line-height: 1.45; color: #86efac; }
+  </style>
+</head>
+<body>
+  <!--
+    CAPA-2026-014: verifyHashChain valid, 3 links, 0 breaks.
+    DEV-2026-041: assessFmeaRisk S8 x O5 x D6 = RPN 240, Critical, 4h SLA.
+    Demo set: 3 SOPs, 2 CAPAs, 3 deviations. Vitest 5 files, 36 passed.
+  -->
+  <div class="stage">
+    <div class="kicker">Atlassian Codegeist 2026 · Specialized industries</div>
+    <h1>TrialGuard GxP</h1>
+    <div class="sub">Part 11 hash chain and ICH Q9 FMEA on the clinical demo set.</div>
+    <div class="pills">
+      <div class="pill">CAPA-2026-014 · 3 e-sign links</div>
+      <div class="pill">DEV-2026-041 · Site-07 cold chain</div>
+      <div class="pill">Vitest 36 passed</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b class="ok">VALID</b><span>Chain · 3 links · 0 breaks</span></div>
+      <div class="kpi"><b class="bad">240</b><span>RPN · Critical · 4h SLA</span></div>
+      <div class="kpi"><b>8 x 5 x 6</b><span>Severity, occurrence, detection</span></div>
+      <div class="kpi"><b>3 / 2 / 3</b><span>SOPs, CAPAs, deviations</span></div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h2>CAPA-2026-014 electronic signatures</h2>
+        <div class="sig"><span>1 · Author · Dr. Elena Vance</span><span class="tag">VALID</span></div>
+        <div class="sig"><span>2 · Clinical lead · Marcus Chen, MD</span><span class="tag">VALID</span></div>
+        <div class="sig"><span>3 · QA review · Claire Moreau, PharmD</span><span class="tag">VALID</span></div>
+      </div>
+      <div class="card">
+        <h2>Other demo deviations</h2>
+        <p class="dev">DEV-2026-044 · RPN 252 · Critical · 4h · patient safety</p>
+        <p class="dev">DEV-2026-047 · RPN 36 · Minor · 72h</p>
+        <p class="dev">MCP key verify-cfr-chain matches the manifest.</p>
+      </div>
+    </div>
+    <div class="foot" style="margin-top:auto">
+      In-app lineage on the clinical fixture. This cover does not claim a Teamwork Graph API read.
+      Forge nodejs24.x · manifest check 0 errors / 0 warnings.
+    </div>
+  </div>
+</body>
+</html>
