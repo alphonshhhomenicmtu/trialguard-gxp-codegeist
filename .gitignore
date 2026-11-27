@@ -7,3 +7,5 @@ static/panel/dist/
 *.log
 .DS_Store
 coverage/
+
+docs/demo-1080p.mp4

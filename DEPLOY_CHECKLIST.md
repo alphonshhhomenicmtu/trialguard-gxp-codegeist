@@ -1,4 +1,4 @@
-# TrialGuard GxP — 3-Minute Atlassian Forge Deployment Checklist
+# TrialGuard GxP: Atlassian Forge deployment checklist
 
 ## Prerequisites
 - Node.js `22.x` or `24.x` (`node -v`)
@@ -12,7 +12,7 @@
    ```bash
    npm install
    npm --prefix static/panel install
-   npm test
+   npm test    # expect 36 passed, 36 total
    npm run build
    ```
 
@@ -30,7 +30,7 @@
    ```
 
 4. **Smoke-Test After Install**
-   - Open any Jira issue to view **TrialGuard GxP — Regulatory CAPA & 21 CFR Part 11 Board**.
+   - Open any Jira issue and open the issue panel registered as `trialguard-capa-panel` (the `title` field in `manifest.yml`).
    - Click **Simulate Tamper** to confirm instant SHA-256 hash-chain break detection, then **Restore Authentic Chain**.
    - Open **Atlassian Rovo Chat**, select **TrialGuard Regulatory QA Officer**, and run:
      - `Verify the 21 CFR Part 11 electronic-signature hash chain for CAPA-2026-014.`
