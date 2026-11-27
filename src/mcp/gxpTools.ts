@@ -13,7 +13,7 @@ export const MCP_PROTOCOL_VERSION = '2025-03-26';
 export interface McpToolSchema {
   name:
     | 'evaluate_fmea_risk'
-    | 'verify_part11_chain'
+    | 'verify-cfr-chain'
     | 'scan_sop_compliance'
     | 'export_inspection_dossier';
   description: string;
@@ -64,7 +64,7 @@ export const GXP_MCP_TOOLS: McpToolSchema[] = [
     }
   },
   {
-    name: 'verify_part11_chain',
+    name: 'verify-cfr-chain',
     description:
       'Verify the SHA-256 cryptographic electronic-signature hash chain for a CAPA or deviation record under FDA 21 CFR Part 11.',
     inputSchema: {
@@ -189,7 +189,7 @@ export function executeMcpTool(
         })
       };
 
-    case 'verify_part11_chain':
+    case 'verify-cfr-chain':
       return {
         tool: schema.name,
         content: handleVerifyAuditHashChain(

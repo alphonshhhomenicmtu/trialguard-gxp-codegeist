@@ -42,13 +42,13 @@ describe('TrialGuard GxP MCP tools & Forge resolver snapshot', () => {
     expect(GXP_MCP_TOOLS).toHaveLength(4);
     expect(GXP_MCP_TOOLS.map((t) => t.name)).toEqual([
       'evaluate_fmea_risk',
-      'verify_part11_chain',
+      'verify-cfr-chain',
       'scan_sop_compliance',
       'export_inspection_dossier'
     ]);
   });
 
-  it('executes evaluate_fmea_risk and verify_part11_chain via MCP handler', async () => {
+  it('executes evaluate_fmea_risk and verify-cfr-chain via MCP handler', async () => {
     const listResp = await mcpHandler({ action: 'list_tools' });
     expect('tools' in listResp && listResp.tools).toHaveLength(4);
 
@@ -63,7 +63,7 @@ describe('TrialGuard GxP MCP tools & Forge resolver snapshot', () => {
     expect(fmeaResp.tool).toBe('evaluate_fmea_risk');
     expect((fmeaResp.content as { classification: string }).classification).toBe('Major');
 
-    const chainResp = executeMcpTool('verify_part11_chain', { recordId: 'CAPA-2026-019' });
+    const chainResp = executeMcpTool('verify-cfr-chain', { recordId: 'CAPA-2026-019' });
     expect((chainResp.content as { valid: boolean }).valid).toBe(true);
   });
 
@@ -78,7 +78,7 @@ describe('TrialGuard GxP MCP tools & Forge resolver snapshot', () => {
         detection: 2
       })
     ).toThrow(TypeError);
-    expect(() => executeMcpTool('verify_part11_chain', {})).toThrow(/Missing required MCP parameter/);
+    expect(() => executeMcpTool('verify-cfr-chain', {})).toThrow(/Missing required MCP parameter/);
   });
 
   it('provides a complete standalone workspace snapshot for Custom UI', () => {

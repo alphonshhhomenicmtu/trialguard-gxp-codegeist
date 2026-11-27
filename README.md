@@ -1,6 +1,6 @@
 # TrialGuard GxP: Regulatory CAPA and 21 CFR Part 11 Studio
 
-**TrialGuard GxP** is an Atlassian Forge, Rovo Agent, MCP, and Teamwork Graph compliance studio built for **Biotech, Clinical Trial, and Medical Device** teams operating on Jira and Confluence under **FDA 21 CFR Part 11**, **ISO 13485**, and **ICH Q9**.
+**GxP CAPA studio for clinical and device QA: Part 11 hash chains, ICH Q9 FMEA, and Forge Rovo/MCP.**
 
 Compliance math stays in a deterministic TypeScript engine. Rovo, the Forge MCP bridge, and the in-app regulatory lineage model call that engine. This repo does not send CAPA text to a paid external LLM.
 
@@ -22,10 +22,10 @@ Compliance math stays in a deterministic TypeScript engine. Rovo, the Forge MCP 
 
 2. **Deterministic ICH Q9 FMEA & SOP Compliance Engine (`src/compliance/capaEngine.ts`)**
    - Computes `RPN = Severity × Occurrence × Detection`, assigns `Minor` (72h SLA), `Major` (24h SLA), or `Critical` (4h SLA) containment bands, and enforces patient-safety / batch-quarantine escalation rules.
-   - Scans Confluence-backed Controlled SOPs for upcoming expirations, overdue periodic reviews, and operator training-gap exposure.
+   - Scans the in-app controlled SOP list for upcoming expirations, overdue periodic reviews, and operator training-gap exposure. It does not read Confluence.
 
-3. **Teamwork Graph Regulatory Lineage (`src/graph/regulatoryGraph.ts`)**
-   - Maps `ClinicalProtocol -> ControlledSOP -> QualityDeviation -> CapaApprovalSignoff` relationships and flags orphan SOPs or unsigned CAPAs.
+3. **In-app regulatory lineage (`src/graph/regulatoryGraph.ts`)**
+   - Maps `ClinicalProtocol -> ControlledSOP -> QualityDeviation -> CapaApprovalSignoff` on the clinical demo dataset and flags orphan SOPs or unsigned CAPAs. This is not a Teamwork Graph API read. The manifest does not declare a graph scope.
 
 4. **Rovo QA Officer + 4 Typed MCP Tools (`src/rovo/regulatoryActions.ts`, `src/mcp/gxpTools.ts`)**
    - Exposes `classifyDeviationSeverity`, `verifyAuditHashChain`, `auditSopExpirationRisk`, and `generate21CFRPart11Report` (producing both **Markdown** and **Atlassian Document Format (ADF)** inspection packs).
@@ -36,9 +36,9 @@ Compliance math stays in a deterministic TypeScript engine. Rovo, the Forge MCP 
 ```
 manifest.yml (nodejs24.x)
  ├── jira:issuePanel & confluence:contentBylineItem  ──▶ static/panel/ (Vite + TS Custom UI)
- ├── rovo:agent ("TrialGuard Regulatory QA Officer")  ──▶ src/rovo/regulatoryActions.ts
+ ├── rovo:agent ("TrialGuard QA Officer")            ──▶ src/rovo/regulatoryActions.ts
  ├── rovo:mcp ("TrialGuard GxP MCP Server")          ──▶ src/mcp/gxpTools.ts
- └── Teamwork Graph & Compliance Core                ──▶ src/compliance/ & src/graph/
+ └── In-app lineage & compliance core                ──▶ src/compliance/ & src/graph/
 ```
 
 ## Quick Start (Local Build & Verification)
@@ -46,7 +46,7 @@ manifest.yml (nodejs24.x)
 ```bash
 npm install
 npm --prefix static/panel install
-npm test    # Vitest. Verified 2026-11-27: 5 files, 36 passed, 36 total (Vitest 2.1.9)
+npm test    # Vitest. Verified 2026-11-28: 5 files, 36 passed, 36 total (Vitest 2.1.9)
 npm run build
 ```
 

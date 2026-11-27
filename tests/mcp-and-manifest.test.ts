@@ -126,7 +126,7 @@ describe('MCP JSON-RPC 2.0 Protocol & Adversarial Hardening (TrialGuard GxP)', (
           patientSafetyImpact: true
         }
       },
-      { name: 'verify_part11_chain', arguments: { recordId: 'CAPA-2026-014' } },
+      { name: 'verify-cfr-chain', arguments: { recordId: 'CAPA-2026-014' } },
       { name: 'scan_sop_compliance', arguments: { withinDays: 45 } },
       { name: 'export_inspection_dossier', arguments: { protocolId: 'TG-ONC-304' } }
     ];
@@ -182,9 +182,9 @@ describe('MCP JSON-RPC 2.0 Protocol & Adversarial Hardening (TrialGuard GxP)', (
     const invalidCalls = [
       { jsonrpc: '2.0', id: 20, method: 'tools/call' },
       { jsonrpc: '2.0', id: 21, method: 'tools/call', params: { name: '' } },
-      { jsonrpc: '2.0', id: 22, method: 'tools/call', params: { name: 'verify_part11_chain', arguments: ['bad'] } },
-      { jsonrpc: '2.0', id: 23, method: 'tools/call', params: { name: 'verify_part11_chain', arguments: {} } },
-      { jsonrpc: '2.0', id: 24, method: 'tools/call', params: { name: 'verify_part11_chain', arguments: { recordId: 'CAPA-DOES-NOT-EXIST' } } },
+      { jsonrpc: '2.0', id: 22, method: 'tools/call', params: { name: 'verify-cfr-chain', arguments: ['bad'] } },
+      { jsonrpc: '2.0', id: 23, method: 'tools/call', params: { name: 'verify-cfr-chain', arguments: {} } },
+      { jsonrpc: '2.0', id: 24, method: 'tools/call', params: { name: 'verify-cfr-chain', arguments: { recordId: 'CAPA-DOES-NOT-EXIST' } } },
       { jsonrpc: '2.0', id: 25, method: 'tools/call', params: { name: 'scan_sop_compliance', arguments: { withinDays: 999 } } },
       { jsonrpc: '2.0', id: 26, method: 'tools/call', params: { name: 'scan_sop_compliance', arguments: { withinDays: Number.NaN } } },
       {
@@ -206,7 +206,7 @@ describe('MCP JSON-RPC 2.0 Protocol & Adversarial Hardening (TrialGuard GxP)', (
         jsonrpc: '2.0',
         id: 28,
         method: 'tools/call',
-        params: { name: 'verify_part11_chain', arguments: { recordId: 'CAPA-2026-014', extraField: 1 } }
+        params: { name: 'verify-cfr-chain', arguments: { recordId: 'CAPA-2026-014', extraField: 1 } }
       }
     ];
 
@@ -218,14 +218,14 @@ describe('MCP JSON-RPC 2.0 Protocol & Adversarial Hardening (TrialGuard GxP)', (
 
   it('blocks prototype-pollution attacks across JSON-RPC, executeMcpTool, and Rovo handlers', () => {
     const protoRpc = JSON.parse(
-      '{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"verify_part11_chain","arguments":{"recordId":"CAPA-2026-014","__proto__":{"polluted":true}}}}'
+      '{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"verify-cfr-chain","arguments":{"recordId":"CAPA-2026-014","__proto__":{"polluted":true}}}}'
     );
     const resp = handleMcpJsonRpc(protoRpc);
     expect(resp.error?.code).toBe(-32600);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
 
     const ctorArgs = JSON.parse('{"recordId":"CAPA-2026-014","constructor":{"prototype":{"polluted":true}}}');
-    expect(() => executeMcpTool('verify_part11_chain', ctorArgs)).toThrow(/Forbidden property key/);
+    expect(() => executeMcpTool('verify-cfr-chain', ctorArgs)).toThrow(/Forbidden property key/);
     expect(() => handleVerifyAuditHashChain(ctorArgs)).toThrow(/Forbidden property key/);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });

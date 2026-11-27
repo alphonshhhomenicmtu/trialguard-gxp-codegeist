@@ -149,7 +149,7 @@ export async function mcpEvaluateFmeaRisk(payload?: Record<string, unknown>) {
 }
 
 export async function mcpVerifyPart11Chain(payload?: Record<string, unknown>) {
-  return executeMcpTool('verify_part11_chain', payload ?? {});
+  return executeMcpTool('verify-cfr-chain', payload ?? {});
 }
 
 export async function mcpScanSopCompliance(payload?: Record<string, unknown>) {
