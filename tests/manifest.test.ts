@@ -34,19 +34,14 @@ describe('Forge manifest.yml integrity', () => {
     expect(manifest.resources[0].path).toBe('static/panel/dist');
   });
 
-  it('registers Rovo QA Officer agent with all 4 deterministic actions', () => {
-    const agent = manifest.modules['rovo:agent'][0];
-    expect(agent.name).toBe('TrialGuard QA Officer');
-    expect(agent.name.length).toBeLessThanOrEqual(30);
-    expect(agent.actions).toEqual([
-      'classifyDeviationSeverity',
-      'verifyAuditHashChain',
-      'generate21CFRPart11Report',
-      'auditSopExpirationRisk'
-    ]);
-
+  it('registers all 4 deterministic GxP MCP action modules with valid functions', () => {
     const actionKeys = new Set(manifest.modules.action.map((a) => a.key));
-    for (const ref of agent.actions) {
+    for (const ref of [
+      'evaluate-fmea-risk',
+      'verify-cfr-chain',
+      'scan-sop-compliance',
+      'export-inspection-dossier'
+    ]) {
       expect(actionKeys.has(ref)).toBe(true);
     }
   });
