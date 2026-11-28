@@ -4,7 +4,7 @@ import type {
   HashChainBreak,
   HashChainVerificationResult,
   SignatureMeaning
-} from '../types/gxp.js';
+} from '../types/gxp';
 
 export const GENESIS_HASH = '0'.repeat(64);
 export const PART_11_REGULATION_REF = 'FDA 21 CFR Part 11 §11.10(e) & §11.50';

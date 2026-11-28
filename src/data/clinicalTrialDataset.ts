@@ -1,5 +1,5 @@
-import { buildSignatureChain } from '../compliance/hashChain.js';
-import type { RegulatoryDatasetSnapshot } from '../graph/regulatoryGraph.js';
+import { buildSignatureChain } from '../compliance/hashChain';
+import type { RegulatoryDatasetSnapshot } from '../graph/regulatoryGraph';
 
 export const DEMO_REFERENCE_DATE_UTC = '2026-11-27T00:00:00.000Z';
 

@@ -5,7 +5,7 @@ import type {
   FmeaInput,
   SopComplianceFinding,
   SopComplianceScanResult
-} from '../types/gxp.js';
+} from '../types/gxp';
 
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;

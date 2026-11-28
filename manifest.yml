@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000002
+  id: ari:cloud:ecosystem::app/ab6b4693-bbbb-4d79-b533-593a75cd16c4
   description: >
     Deterministic GxP regulatory CAPA, ICH Q9 FMEA, controlled SOP audit, and
     FDA 21 CFR Part 11 SHA-256 electronic-signature compliance studio for Jira
@@ -28,20 +28,25 @@ modules:
     - key: trialguard-qa-officer
       name: TrialGuard QA Officer
       description: >
-        Deterministic GxP quality assurance and regulatory compliance copilot for
-        Biotech, Clinical Trial, and Medical Device teams operating under FDA 21 CFR Part 11,
-        ISO 13485, and ICH Q9.
+        Deterministic GxP quality assurance and regulatory compliance copilot
+        for Biotech, Clinical Trial, and Medical Device teams operating under
+        FDA 21 CFR Part 11, ISO 13485, and ICH Q9.
       prompt: >
-        You are the TrialGuard Regulatory QA Officer. Use the provided deterministic
-        actions to classify deviation severity via ICH Q9 FMEA (RPN = Severity x Occurrence x Detection),
-        verify FDA 21 CFR Part 11 SHA-256 electronic-signature hash chains, audit controlled SOP
-        expiration and training-gap risks, and generate inspection-ready FDA/EMA dossiers.
-        Never invent regulatory citations or alter cryptographic hashes.
+        You are the TrialGuard Regulatory QA Officer. Use the provided
+        deterministic actions to classify deviation severity via ICH Q9 FMEA
+        (RPN = Severity x Occurrence x Detection), verify FDA 21 CFR Part 11
+        SHA-256 electronic-signature hash chains, audit controlled SOP
+        expiration and training-gap risks, and generate inspection-ready FDA/EMA
+        dossiers. Never invent regulatory citations or alter cryptographic
+        hashes.
       conversationStarters:
-        - Classify this deviation via ICH Q9 FMEA and compute its containment SLA.
-        - Verify the 21 CFR Part 11 electronic-signature hash chain for CAPA-2026-014.
+        - Classify this deviation via ICH Q9 FMEA and compute its containment
+          SLA.
+        - Verify the 21 CFR Part 11 electronic-signature hash chain for
+          CAPA-2026-014.
         - Audit all controlled SOPs for upcoming expiration or training-gap risk.
-        - Generate an FDA/EMA inspection readiness dossier for protocol TG-ONC-304.
+        - Generate an FDA/EMA inspection readiness dossier for protocol
+          TG-ONC-304.
       actions:
         - classifyDeviationSeverity
         - verifyAuditHashChain
@@ -54,19 +59,22 @@ modules:
       function: rovo-classify-deviation
       description: >
         Computes FMEA Risk Priority Number (Severity x Occurrence x Detection),
-        assigns Minor/Major/Critical classification, and calculates mandatory containment SLA.
+        assigns Minor/Major/Critical classification, and calculates mandatory
+        containment SLA.
       actionVerb: GET
       inputs:
         deviationId:
           title: Deviation ID
           type: string
           required: true
-          description: Jira issue key or TrialGuard deviation identifier (e.g., DEV-2026-041)
+          description: Jira issue key or TrialGuard deviation identifier (e.g.,
+            DEV-2026-041)
         severity:
           title: Severity (1-10)
           type: integer
           required: false
-          description: Optional override for patient safety or product quality severity (1-10)
+          description: Optional override for patient safety or product quality severity
+            (1-10)
         occurrence:
           title: Occurrence (1-10)
           type: integer
@@ -82,8 +90,9 @@ modules:
       name: Verify 21 CFR Part 11 Hash Chain
       function: rovo-verify-hash-chain
       description: >
-        Recomputes and verifies the SHA-256 cryptographic link across all electronic-signature
-        records in a CAPA or deviation audit trail under FDA 21 CFR Part 11 section 11.10(e).
+        Recomputes and verifies the SHA-256 cryptographic link across all
+        electronic-signature records in a CAPA or deviation audit trail under
+        FDA 21 CFR Part 11 section 11.10(e).
       actionVerb: GET
       inputs:
         recordId:
@@ -96,8 +105,9 @@ modules:
       name: Generate 21 CFR Part 11 Inspection Dossier
       function: rovo-generate-report
       description: >
-        Builds an inspection-ready FDA/EMA audit pack in Atlassian Document Format (ADF)
-        and Markdown combining deviation FMEA scores, SOP lineage, and verified e-signatures.
+        Builds an inspection-ready FDA/EMA audit pack in Atlassian Document
+        Format (ADF) and Markdown combining deviation FMEA scores, SOP lineage,
+        and verified e-signatures.
       actionVerb: GET
       inputs:
         protocolId:
@@ -110,8 +120,8 @@ modules:
       name: Audit Controlled SOP Expiration & Training Risk
       function: rovo-audit-sop-risk
       description: >
-        Scans controlled SOPs for overdue periodic reviews, approaching expiration windows,
-        and operator training-gap exposure.
+        Scans controlled SOPs for overdue periodic reviews, approaching
+        expiration windows, and operator training-gap exposure.
       actionVerb: GET
       inputs:
         withinDays:
@@ -182,8 +192,8 @@ modules:
       name: Scan SOP Compliance
       function: mcp-scan-sop
       description: >
-        Scans controlled SOPs for overdue periodic reviews, upcoming expirations,
-        and operator training-gap exposure.
+        Scans controlled SOPs for overdue periodic reviews, upcoming
+        expirations, and operator training-gap exposure.
       actionVerb: GET
       inputs:
         withinDays:
@@ -196,8 +206,9 @@ modules:
       name: Export Inspection Dossier
       function: mcp-export-dossier
       description: >
-        Generates a complete FDA/EMA inspection readiness dossier in Markdown and
-        Atlassian Document Format (ADF) for a clinical protocol or device family.
+        Generates a complete FDA/EMA inspection readiness dossier in Markdown
+        and Atlassian Document Format (ADF) for a clinical protocol or device
+        family.
       actionVerb: GET
       inputs:
         protocolId:
@@ -246,3 +257,4 @@ permissions:
     - read:confluence-content.all
     - read:confluence-props
     - storage:app
+    - read:me

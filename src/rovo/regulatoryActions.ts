@@ -1,10 +1,10 @@
-import { assessFmeaRisk, scanSopCompliance } from '../compliance/capaEngine.js';
-import { verifyHashChain } from '../compliance/hashChain.js';
+import { assessFmeaRisk, scanSopCompliance } from '../compliance/capaEngine';
+import { verifyHashChain } from '../compliance/hashChain';
 import {
   DEMO_REFERENCE_DATE_UTC,
   getClinicalTrialDemoDataset
-} from '../data/clinicalTrialDataset.js';
-import type { RegulatoryDatasetSnapshot } from '../graph/regulatoryGraph.js';
+} from '../data/clinicalTrialDataset';
+import type { RegulatoryDatasetSnapshot } from '../graph/regulatoryGraph';
 import type {
   AdfDocument,
   AdfNode,
@@ -12,7 +12,7 @@ import type {
   HashChainVerificationResult,
   InspectionDossier,
   SopComplianceScanResult
-} from '../types/gxp.js';
+} from '../types/gxp';
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const MAX_PAYLOAD_BYTES = 65_536;

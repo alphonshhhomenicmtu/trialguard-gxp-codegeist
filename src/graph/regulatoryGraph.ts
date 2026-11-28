@@ -5,7 +5,7 @@ import type {
   RegulatoryGraphEdge,
   RegulatoryGraphNode,
   RegulatoryLineageResult
-} from '../types/gxp.js';
+} from '../types/gxp';
 
 export interface RegulatoryDatasetSnapshot {
   protocols: Array<{ id: string; name: string; phase: string; status: string }>;

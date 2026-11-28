@@ -1,23 +1,23 @@
 import ResolverMod from '@forge/resolver';
-import { assessFmeaRisk, scanSopCompliance } from '../compliance/capaEngine.js';
-import { simulateChainTamper, verifyHashChain } from '../compliance/hashChain.js';
+import { assessFmeaRisk, scanSopCompliance } from '../compliance/capaEngine';
+import { simulateChainTamper, verifyHashChain } from '../compliance/hashChain';
 import {
   DEMO_REFERENCE_DATE_UTC,
   getClinicalTrialDemoDataset
-} from '../data/clinicalTrialDataset.js';
-import { buildRegulatoryLineageGraph } from '../graph/regulatoryGraph.js';
-import { executeMcpTool, GXP_MCP_TOOLS, handleMcpJsonRpc } from '../mcp/gxpTools.js';
+} from '../data/clinicalTrialDataset';
+import { buildRegulatoryLineageGraph } from '../graph/regulatoryGraph';
+import { executeMcpTool, GXP_MCP_TOOLS, handleMcpJsonRpc } from '../mcp/gxpTools';
 import {
   handleAuditSopExpirationRisk,
   handleClassifyDeviationSeverity,
   handleGenerate21CFRPart11Report,
   handleVerifyAuditHashChain
-} from '../rovo/regulatoryActions.js';
+} from '../rovo/regulatoryActions';
 
 type ResolverClass = typeof ResolverMod extends { default: infer D } ? D : typeof ResolverMod;
 const ResolverCtor = (
   (ResolverMod as unknown as { default?: ResolverClass }).default ?? ResolverMod
-) as new () => InstanceType<typeof ResolverMod['default']>;
+) as new () => InstanceType<ResolverClass>;
 const resolver = new ResolverCtor();
 
 /**

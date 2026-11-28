@@ -1,12 +1,12 @@
-import { assessFmeaRisk } from '../compliance/capaEngine.js';
+import { assessFmeaRisk } from '../compliance/capaEngine';
 import {
   assertSafePlainObject,
   handleAuditSopExpirationRisk,
   handleGenerate21CFRPart11Report,
   handleVerifyAuditHashChain
-} from '../rovo/regulatoryActions.js';
-import { getClinicalTrialDemoDataset } from '../data/clinicalTrialDataset.js';
-import type { RegulatoryDatasetSnapshot } from '../graph/regulatoryGraph.js';
+} from '../rovo/regulatoryActions';
+import { getClinicalTrialDemoDataset } from '../data/clinicalTrialDataset';
+import type { RegulatoryDatasetSnapshot } from '../graph/regulatoryGraph';
 
 export const MCP_PROTOCOL_VERSION = '2025-03-26';
 
