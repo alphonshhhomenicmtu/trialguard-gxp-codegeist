@@ -298,8 +298,10 @@ export function handleGenerate21CFRPart11Report(
   const sopScan = scanSopCompliance(protocolSops, refDate, 30);
 
   const allChainsValid = chainVerifications.every((c) => c.valid);
+  // Allow-list the statuses that are safe for inspection instead of deny-listing known bad ones,
+  // so any new or unexpected status (such as INVALID_RECORD) blocks readiness by default.
   const noExpiredOrTrainingGap = sopScan.findings.every(
-    (f) => f.status !== 'EXPIRED' && f.status !== 'TRAINING_GAP'
+    (f) => f.status === 'COMPLIANT' || f.status === 'EXPIRING_SOON'
   );
   const overallReadiness =
     allChainsValid && noExpiredOrTrainingGap ? 'INSPECTION_READY' : 'ACTION_REQUIRED';

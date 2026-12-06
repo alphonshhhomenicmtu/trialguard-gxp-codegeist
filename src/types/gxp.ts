@@ -30,7 +30,7 @@ export interface ElectronicSignatureRecord {
 export interface HashChainBreak {
   sequence: number;
   signatureId: string;
-  reason: 'PREVIOUS_HASH_MISMATCH' | 'RECORD_HASH_MISMATCH' | 'SEQUENCE_GAP';
+  reason: 'PREVIOUS_HASH_MISMATCH' | 'RECORD_HASH_MISMATCH' | 'SEQUENCE_GAP' | 'RECORD_ID_MISMATCH';
   expectedHash: string;
   actualHash: string;
 }
@@ -90,7 +90,7 @@ export interface SopComplianceFinding {
   sopId: string;
   title: string;
   version: string;
-  status: 'COMPLIANT' | 'EXPIRING_SOON' | 'EXPIRED' | 'TRAINING_GAP';
+  status: 'COMPLIANT' | 'EXPIRING_SOON' | 'EXPIRED' | 'TRAINING_GAP' | 'INVALID_RECORD';
   daysUntilExpiration: number;
   trainingCoveragePct: number;
   missingOperators: number;

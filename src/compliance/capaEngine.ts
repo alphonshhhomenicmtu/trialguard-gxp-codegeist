@@ -98,6 +98,27 @@ export function evaluateSopCompliance(
 ): SopComplianceFinding {
   const refMs = Date.parse(referenceDateUtc);
   const expMs = Date.parse(sop.expirationDateUtc);
+
+  // Fail closed: a controlled record we cannot evaluate is never reported as compliant.
+  const integrityProblems: string[] = [];
+  if (Number.isNaN(refMs)) integrityProblems.push('reference date is not a valid timestamp');
+  if (Number.isNaN(expMs)) integrityProblems.push('expiration date is missing or malformed');
+  if (!Number.isFinite(sop.requiredOperators) || !Number.isFinite(sop.trainedOperators)) {
+    integrityProblems.push('operator training counts are not finite numbers');
+  }
+  if (integrityProblems.length > 0) {
+    return {
+      sopId: sop.sopId,
+      title: sop.title,
+      version: sop.version,
+      status: 'INVALID_RECORD',
+      daysUntilExpiration: 0,
+      trainingCoveragePct: 0,
+      missingOperators: 0,
+      recommendedAction: `QA data-integrity hold: ${sop.sopId} cannot be evaluated (${integrityProblems.join('; ')}). Correct the controlled record before relying on it.`
+    };
+  }
+
   const daysUntilExpiration = Math.ceil((expMs - refMs) / MS_PER_DAY);
 
   const required = Math.max(1, sop.requiredOperators);

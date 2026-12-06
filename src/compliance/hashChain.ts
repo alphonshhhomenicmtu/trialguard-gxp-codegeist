@@ -123,6 +123,19 @@ export function verifyHashChain(
     const expectedSequence = idx + 1;
     let linkValid = true;
 
+    // §11.70: a signature must stay linked to the record it was executed for.
+    // A self-consistent chain transplanted from another record is not valid here.
+    if (link.recordId !== recordId) {
+      breaks.push({
+        sequence: link.sequence,
+        signatureId: link.signatureId,
+        reason: 'RECORD_ID_MISMATCH',
+        expectedHash: recordId,
+        actualHash: String(link.recordId)
+      });
+      linkValid = false;
+    }
+
     if (link.sequence !== expectedSequence) {
       breaks.push({
         sequence: link.sequence,
