@@ -69,14 +69,7 @@ describe('Forge manifest.yml integrity', () => {
     }
   });
 
-  it('declares least-privilege Jira, Confluence, and Forge storage scopes', () => {
-    expect(manifest.permissions.scopes).toEqual(
-      expect.arrayContaining([
-        'read:jira-work',
-        'write:jira-work',
-        'read:confluence-content.all',
-        'storage:app'
-      ])
-    );
+  it('declares no product or storage scopes because no module calls an Atlassian API', () => {
+    expect(manifest.permissions.scopes).toEqual([]);
   });
 });

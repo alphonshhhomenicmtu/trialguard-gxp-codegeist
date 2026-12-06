@@ -46,9 +46,11 @@ manifest.yml (nodejs24.x)
 ```bash
 npm install
 npm --prefix static/panel install
-npm test    # Vitest. Verified 2026-11-28: 5 files, 36 passed, 36 total (Vitest 2.1.9)
+npm test    # Vitest. Verified 2026-12-06: 6 files, 45 passed, 45 total (Vitest 2.1.9)
 npm run build
 ```
+
+Security notes: the manifest declares no product or storage scopes because every module computes over the bundled dataset; Forge action handlers drop the platform-injected `payload.context` before strict schema validation; chain verification rejects signatures transplanted from another record (§11.70); and SOP records with malformed dates or training counts are reported as `INVALID_RECORD` and block `INSPECTION_READY`.
 
 The long case in `tests/mcp-and-manifest.test.ts` runs `@forge/manifest` full validation and expects 0 errors and 0 warnings. A clean tree needs the extra `static/panel` install. ContextBridge and ClausePulse build the panel from the root `package.json` and do not.
 

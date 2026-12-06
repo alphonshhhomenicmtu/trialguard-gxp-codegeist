@@ -138,10 +138,6 @@ resources:
     path: static/panel/dist
 
 permissions:
-  scopes:
-    - read:jira-work
-    - write:jira-work
-    - read:confluence-content.all
-    - read:confluence-props
-    - storage:app
-    - read:me
+  # Least privilege: every module computes over the bundled GxP dataset in the
+  # Forge function runtime and never calls a Jira, Confluence, or storage API.
+  scopes: []

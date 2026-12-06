@@ -12,7 +12,7 @@
    ```bash
    npm install
    npm --prefix static/panel install
-   npm test    # expect 36 passed, 36 total
+   npm test    # expect 45 passed, 45 total
    npm run build
    ```
 
