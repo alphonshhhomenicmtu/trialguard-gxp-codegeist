@@ -144,20 +144,32 @@ export async function rovoAuditSopRisk(payload?: { withinDays?: number }) {
 }
 
 // Atlassian Forge MCP Tool Action Handlers (declared in manifest.yml)
+//
+// Forge adds a `context` object (cloudId, moduleKey, jira/confluence location) to every
+// action payload next to the declared inputs. It is platform metadata, not a tool argument,
+// so it is removed before the strict additionalProperties:false schema check runs.
+export function toolArgsFromActionPayload(payload: unknown): unknown {
+  if (payload === undefined || payload === null) return {};
+  if (typeof payload !== 'object' || Array.isArray(payload)) return payload;
+  if (!Object.prototype.hasOwnProperty.call(payload, 'context')) return payload;
+  const { context: _forgeContext, ...toolArgs } = payload as Record<string, unknown>;
+  return toolArgs;
+}
+
 export async function mcpEvaluateFmeaRisk(payload?: Record<string, unknown>) {
-  return executeMcpTool('evaluate_fmea_risk', payload ?? {});
+  return executeMcpTool('evaluate_fmea_risk', toolArgsFromActionPayload(payload));
 }
 
 export async function mcpVerifyPart11Chain(payload?: Record<string, unknown>) {
-  return executeMcpTool('verify-cfr-chain', payload ?? {});
+  return executeMcpTool('verify-cfr-chain', toolArgsFromActionPayload(payload));
 }
 
 export async function mcpScanSopCompliance(payload?: Record<string, unknown>) {
-  return executeMcpTool('scan_sop_compliance', payload ?? {});
+  return executeMcpTool('scan_sop_compliance', toolArgsFromActionPayload(payload));
 }
 
 export async function mcpExportInspectionDossier(payload?: Record<string, unknown>) {
-  return executeMcpTool('export_inspection_dossier', payload ?? {});
+  return executeMcpTool('export_inspection_dossier', toolArgsFromActionPayload(payload));
 }
 
 export async function mcpHandler(
