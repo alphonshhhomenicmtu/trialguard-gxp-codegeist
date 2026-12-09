@@ -66,6 +66,8 @@ body {
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+  max-width: 100%;
+  min-width: 0;
 }
 
 select,
@@ -76,6 +78,7 @@ input[type="range"] {
 
 select,
 button {
+  max-width: 100%;
   border-radius: 8px;
   border: 1px solid var(--border);
   padding: 8px 13px;
@@ -167,7 +170,7 @@ button:hover {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
   gap: 18px;
   margin-bottom: 18px;
 }
@@ -177,6 +180,8 @@ button:hover {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-head {
